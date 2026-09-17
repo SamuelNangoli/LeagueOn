@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>LeagueOn - FC Tournaments</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Material Symbols -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <!-- Chart.js for data visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'pl-blue': '#0066FF',
+            'pl-blue-dark': '#0044BB',
+            'pl-green': '#00ff85',
+            'pl-pink': '#ff005a',
+            'pl-dark': '#111111',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .material-symbols-outlined {
+      font-display: swap;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 transition-colors duration-300">
+
+<!-- Loading Overlay -->
+<div id="loading-overlay" class="fixed inset-0 z-[9999] bg-slate-50 dark:bg-zinc-950 flex items-center justify-center">
+  <div class="text-center">
+    <div class="w-16 h-16 border-4 border-pl-blue/30 border-t-pl-green rounded-full animate-spin mx-auto mb-4"></div>
+    <p class="text-pl-blue font-black uppercase tracking-widest text-sm">Loading LeagueOn...</p>
+  </div>
+</div>
+
+<!-- BEGIN: Navigation -->
+<header class="sticky top-0 z-50 bg-pl-blue dark:bg-zinc-900 border-b border-white/10" data-purpose="navigation-header">
+  <div class="container mx-auto px-4 h-20 flex items-center justify-between">
+    <!-- Logo -->
+    <div class="flex items-center gap-2 sm:gap-3 cursor-pointer" onclick="switchTab('home')">
+      <div class="w-10 h-10 sm:w-12 sm:h-12 bg-pl-green rounded-full flex items-center justify-center shadow-lg shadow-pl-green/20">
+        <svg class="w-5 h-5 sm:w-7 sm:h-7 text-pl-blue" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+        </svg>
+      </div>
+      <span class="text-xl sm:text-2xl font-black tracking-tighter uppercase text-white">LEAGUE<span class="text-pl-green">ON</span></span>
+    </div>
+
+    <!-- Nav Links -->
+    <nav class="hidden md:flex items-center gap-10">
+      <button onclick="switchTab('home')" id="nav-home" class="nav-link font-bold text-pl-green border-b-4 border-pl-green pb-1 active h-20 flex items-center">Home</button>
+      <button onclick="switchTab('standings')" id="nav-standings" class="nav-link font-bold text-white/70 hover:text-pl-green transition-all pb-1 h-20 flex items-center">Standings</button>
+      <button onclick="switchTab('stats')" id="nav-stats" class="nav-link font-bold text-white/70 hover:text-pl-green transition-all pb-1 h-20 flex items-center">Stats</button>
+    </nav>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-2 sm:gap-4">
+      <button onclick="toggleTheme()" class="theme-toggle-btn w-10 h-10 flex-shrink-0 bg-white/10 rounded-full flex items-center justify-center text-white hover:bg-white/20 transition-all" title="Toggle Theme">
+         <span class="material-symbols-outlined text-[20px]">light_mode</span>
+      </button>
+      <a href="admin.html" class="px-4 sm:px-6 py-2.5 text-[10px] sm:text-xs font-black uppercase tracking-widest bg-white text-pl-blue rounded-full hover:bg-pl-green transition-all whitespace-nowrap">
+        Admin Panel
+      </a>
+    </div>
+  </div>
+</header>
+<!-- END: Navigation -->
+
+<main class="flex-grow">
+  <!-- SECTION: HOME -->
+  <section id="section-home" class="container mx-auto px-4 py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+      <!-- Main News Feed -->
+      <div class="lg:col-span-2 space-y-6">
+        <div id="main-news-banner" class="relative rounded-3xl overflow-hidden group aspect-video lg:aspect-auto lg:h-[500px] shadow-2xl">
+           <!-- Dynamic Main News -->
+        </div>
+        
+        <div id="secondary-news-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+           <!-- Dynamic Secondary News -->
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <aside class="space-y-8">
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-100 dark:border-zinc-800">
+          <div class="p-6 bg-slate-50 dark:bg-zinc-800/50 border-b border-slate-100 dark:border-zinc-800 flex justify-between items-center">
+            <h2 class="font-black uppercase tracking-tighter text-pl-blue text-lg italic">Table</h2>
+            <button onclick="switchTab('standings')" class="text-xs text-pl-blue font-black uppercase hover:text-pl-pink transition-colors">View All</button>
+          </div>
+          <div class="p-4">
+            <table class="w-full text-sm text-slate-900 dark:text-white">
+              <tbody class="divide-y divide-slate-100 dark:divide-zinc-800" id="home-rankings">
+                <!-- Dynamic Home Rankings -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Featured Match -->
+        <div id="featured-match-container" class="bg-gradient-to-br from-pl-pink to-pl-blue-dark rounded-3xl overflow-hidden p-8 shadow-2xl relative text-white">
+          <!-- Dynamic Content -->
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- SECTION: STANDINGS -->
+  <section id="section-standings" class="hidden container mx-auto px-4 py-8">
+    <div class="mb-10 flex items-end justify-between">
+      <div>
+        <h2 class="text-5xl font-black uppercase tracking-tighter italic leading-none text-slate-900 dark:text-white">Standings</h2>
+        <p class="text-pl-blue font-bold mt-2 uppercase tracking-widest text-sm">TOURNAMENT SEASON 1</p>
+      </div>
+      <span class="text-xs text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-widest">Last Updated: 2 Mins Ago</span>
+    </div>
+    
+    <div class="bg-white dark:bg-zinc-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-100 dark:border-zinc-800">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 dark:bg-zinc-800/50 text-slate-400 dark:text-zinc-500 text-[10px] font-black uppercase tracking-widest">
+              <th class="px-6 py-5 text-center">Pos</th>
+              <th class="px-6 py-5">Club</th>
+              <th class="px-4 py-5 text-center">PL</th>
+              <th class="px-4 py-5 text-center">W</th>
+              <th class="px-4 py-5 text-center">D</th>
+              <th class="px-4 py-5 text-center">L</th>
+              <th class="px-4 py-5 text-center hidden sm:table-cell">GD</th>
+              <th class="px-6 py-5 text-center text-pl-blue font-black">Pts</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-zinc-800 text-slate-900 dark:text-white font-medium" id="full-standings">
+            <!-- Dynamic Standings -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION: STATISTICS -->
+  <section id="section-stats" class="hidden container mx-auto px-4 py-8">
+    <header class="flex flex-col md:flex-row justify-between items-end gap-6 mb-12">
+      <div>
+        <h1 class="text-5xl font-black uppercase tracking-tighter italic leading-none text-slate-900 dark:text-white">Statistics</h1>
+        <p class="text-pl-blue font-bold mt-2 uppercase tracking-widest text-sm">Performance Analytics</p>
+      </div>
+      <div class="flex gap-4">
+        <select title="Select season or records" class="bg-slate-100 dark:bg-zinc-800 border-none rounded-full px-6 py-2.5 text-sm font-bold focus:ring-pl-blue outline-none appearance-none cursor-pointer dark:text-white">
+          <option>Current Season</option>
+          <option>All-Time Records</option>
+        </select>
+        <button class="bg-pl-blue text-white font-black py-2.5 px-8 rounded-full transition-all hover:scale-105 uppercase text-xs tracking-widest">
+          Download PDF
+        </button>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+      <div class="bg-white dark:bg-zinc-900 p-8 rounded-3xl border-l-8 border-l-pl-blue shadow-sm border border-slate-100 dark:border-zinc-800">
+        <p class="text-slate-400 dark:text-zinc-500 text-xs font-black uppercase tracking-widest mb-2">Total Goals</p>
+        <p class="text-5xl font-black italic text-slate-900 dark:text-white" id="stat-total-goals">0</p>
+      </div>
+      <div class="bg-white dark:bg-zinc-900 p-8 rounded-3xl border-l-8 border-l-pl-blue shadow-sm border border-slate-100 dark:border-zinc-800">
+        <p class="text-slate-400 dark:text-zinc-500 text-xs font-black uppercase tracking-widest mb-2">Avg Goals/Match</p>
+        <p class="text-5xl font-black italic text-slate-900 dark:text-white" id="stat-avg-goals">0.00</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <article class="bg-white dark:bg-zinc-900 p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-zinc-800">
+        <h3 class="text-xl font-black mb-8 uppercase italic tracking-tight border-b border-slate-100 dark:border-zinc-800 pb-4 text-slate-900 dark:text-white">Goals per Matchweek</h3>
+        <div class="h-[350px] w-full"><canvas id="goalsBarChart"></canvas></div>
+      </article>
+      <article class="bg-white dark:bg-zinc-900 p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-zinc-800">
+        <h3 class="text-xl font-black mb-8 uppercase italic tracking-tight border-b border-slate-100 dark:border-zinc-800 pb-4 text-slate-900 dark:text-white">Points Progression</h3>
+        <div class="h-[350px] w-full"><canvas id="pointsLineChart"></canvas></div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="bg-slate-900 py-20 mt-20 border-t border-white/5 text-white">
+  <div class="container mx-auto px-4 text-center">
+    <div class="flex justify-center items-center gap-3 mb-10">
+      <div class="w-12 h-12 bg-pl-green rounded-full flex items-center justify-center">
+        <svg class="w-7 h-7 text-pl-blue" fill="currentColor" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      </div>
+      <span class="text-3xl font-black uppercase tracking-tighter">LEAGUE<span class="text-pl-green">ON</span></span>
+    </div>
+    <div class="flex flex-wrap justify-center gap-10 text-white/40 mb-12 text-xs font-black uppercase tracking-[0.2em]">
+      <a class="hover:text-pl-green transition-colors" href="#">Privacy</a>
+      <a class="hover:text-pl-green transition-colors" href="#">Rules</a>
+      <a class="hover:text-pl-green transition-colors" href="#">Contact</a>
+      <a class="hover:text-pl-green transition-colors" href="admin.html">Admin</a>
+    </div>
+    <p class="text-white/20 text-[10px] font-bold uppercase tracking-widest">© 2024 LeagueOn Sports Management.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
+    // Start real-time sync and hide loading overlay once data is ready
+    startSync(() => {
+      renderAll();
+      // Hide loading overlay after initial render
+      const loadingOverlay = document.getElementById('loading-overlay');
+      if (loadingOverlay) {
+        setTimeout(() => {
+          loadingOverlay.style.opacity = '0';
+          loadingOverlay.style.pointerEvents = 'none';
+          loadingOverlay.style.transition = 'opacity 0.5s ease';
+          setTimeout(() => loadingOverlay.remove(), 500);
+        }, 300);
+      }
+    });
+  });
+
+  function renderAll() {
+    const activeTournament = getActiveTournament();
+    if (!activeTournament) return;
+    
+    document.querySelector('title').textContent = `LeagueOn - ${activeTournament.name || 'Tournament'}`;
+    document.querySelector('#section-standings p.text-pl-blue').textContent = activeTournament.name;
+    
+    renderNews();
+    renderStandings();
+    renderHomeRankings();
+    renderFeaturedMatch();
+    updateStats();
+  }
+
+  function renderNews() {
+    const bannerContainer = document.getElementById('main-news-banner');
+    const gridContainer = document.getElementById('secondary-news-grid');
+    if (!bannerContainer || !gridContainer) return;
+
+    const activeTournament = getActiveTournament();
+    const news = activeTournament.news || [];
+
+    if (news.length === 0) {
+      bannerContainer.innerHTML = `<div class="p-20 text-center text-white/50 font-black uppercase tracking-widest">No news available</div>`;
+      gridContainer.innerHTML = '';
+      return;
+    }
+
+    // Main News (First Item)
+    const main = news[0];
+    bannerContainer.innerHTML = `
+      <img alt="News" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" src="${main.image}"/>
+      <div class="absolute inset-0 bg-gradient-to-t from-pl-blue dark:from-zinc-950 via-transparent to-transparent"></div>
+      <div class="absolute bottom-0 left-0 p-6 sm:p-10">
+        <span class="bg-pl-pink text-white px-3 py-1 sm:px-4 sm:py-1.5 text-[10px] sm:text-xs font-black rounded-full mb-3 sm:mb-6 inline-block uppercase tracking-widest">${main.type.toUpperCase()}</span>
+        <h1 class="text-3xl sm:text-5xl md:text-6xl font-black text-white leading-tight sm:leading-none max-w-2xl mb-2 sm:mb-4">
+          ${main.title}
+        </h1>
+        <p class="text-white/80 text-base sm:text-xl max-w-xl font-medium line-clamp-2">
+          ${main.content}
+        </p>
+      </div>
+    `;
+
+    // Secondary News (Remaining Items)
+    gridContainer.innerHTML = news.slice(1, 5).map(item => `
+      <div class="bg-white dark:bg-zinc-900 rounded-3xl p-4 sm:p-6 flex gap-4 sm:gap-6 hover:bg-pl-blue/5 dark:hover:bg-pl-blue/10 cursor-pointer transition-all group border border-slate-100 dark:border-zinc-800">
+        <div class="w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 bg-slate-100 dark:bg-zinc-800 rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700">
+          <img alt="News" class="w-full h-full object-cover" src="${item.image}"/>
+        </div>
+        <div class="flex flex-col justify-center">
+          <h3 class="font-black text-lg sm:text-xl text-slate-900 dark:text-white mb-1 sm:mb-2 leading-tight group-hover:text-pl-blue transition-colors line-clamp-2">${item.title}</h3>
+          <p class="text-[10px] text-slate-400 dark:text-zinc-500 font-black uppercase tracking-widest">${formatTimestamp(item.timestamp)}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function formatTimestamp(isoString) {
+    const date = new Date(isoString);
+    const now = new Date();
+    const diffInMinutes = Math.floor((now - date) / (1000 * 60));
+    
+    if (diffInMinutes < 60) return `${diffInMinutes} MINS AGO`;
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) return `${diffInHours} HOURS AGO`;
+    return date.toLocaleDateString();
+  }
+
+  function renderFeaturedMatch() {
+    const container = document.getElementById('featured-match-container');
+    if (!container) return;
+
+    const activeTournament = getActiveTournament();
+    const match = activeTournament.liveMatch;
+
+    if (!match) {
+      // Default view when no live match
+      container.innerHTML = `
+        <div class="absolute top-0 right-0 p-4">
+           <div class="bg-white/20 px-3 py-1 rounded-full backdrop-blur-md">
+              <span class="text-[10px] font-black uppercase tracking-widest text-white">Next Match</span>
+           </div>
+        </div>
+        <div class="flex justify-between items-center mb-6 sm:mb-8 mt-4">
+          <div class="text-center w-1/3">
+            <div class="w-14 h-14 sm:w-20 sm:h-20 mx-auto mb-2 sm:mb-4 bg-white/10 rounded-full flex items-center justify-center backdrop-blur-md border border-white/20">
+              <span class="text-xl sm:text-2xl font-black">?</span>
+            </div>
+            <p class="font-black text-[10px] sm:text-xs uppercase tracking-widest">TBD</p>
+          </div>
+          <div class="text-center w-1/3">
+            <p class="text-2xl sm:text-4xl font-black text-pl-green italic">VS</p>
+            <p class="text-[8px] sm:text-[10px] text-white/60 mt-1 sm:mt-2 uppercase font-bold">Waiting</p>
+          </div>
+          <div class="text-center w-1/3">
+            <div class="w-14 h-14 sm:w-20 sm:h-20 mx-auto mb-2 sm:mb-4 bg-white/10 rounded-full flex items-center justify-center backdrop-blur-md border border-white/20">
+              <span class="text-xl sm:text-2xl font-black">?</span>
+            </div>
+            <p class="font-black text-[10px] sm:text-xs uppercase tracking-widest">TBD</p>
+          </div>
+        </div>
+        <button class="w-full py-3 sm:py-4 bg-white/10 text-white font-black rounded-2xl hover:bg-white/20 transition-all uppercase text-[10px] sm:text-sm tracking-widest border border-white/10">
+          Match Center
+        </button>
+      `;
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="absolute top-0 right-0 p-4">
+         <div class="bg-pl-green px-3 py-1 rounded-full shadow-lg shadow-pl-green/20 animate-pulse">
+            <span class="text-[10px] font-black uppercase tracking-widest text-white dark:text-zinc-950">Live Match</span>
+         </div>
+      </div>
+      <div class="flex justify-between items-center mb-6 sm:mb-8 mt-4">
+        <div class="text-center w-1/3">
+          <div class="w-14 h-14 sm:w-20 sm:h-20 mx-auto mb-2 sm:mb-4 bg-white/10 rounded-full flex items-center justify-center backdrop-blur-md border border-white/20 overflow-hidden">
+            <img class="w-full h-full object-cover" src="${match.homeTeam.logoUrl || 'https://via.placeholder.com/80'}" alt="Logo"/>
+          </div>
+          <p class="font-black text-[10px] sm:text-xs uppercase tracking-widest truncate">${match.homeTeam.name}</p>
+        </div>
+        <div class="text-center w-1/3">
+          <p class="text-3xl sm:text-6xl font-black text-pl-green italic">${match.homeScore} - ${match.awayScore}</p>
+          <p class="text-[8px] sm:text-[10px] text-white/60 mt-1 sm:mt-2 uppercase font-bold">In Progress</p>
+        </div>
+        <div class="text-center w-1/3">
+          <div class="w-14 h-14 sm:w-20 sm:h-20 mx-auto mb-2 sm:mb-4 bg-white/10 rounded-full flex items-center justify-center backdrop-blur-md border border-white/20 overflow-hidden">
+            <img class="w-full h-full object-cover" src="${match.awayTeam.logoUrl || 'https://via.placeholder.com/80'}" alt="Logo"/>
+          </div>
+          <p class="font-black text-[10px] sm:text-xs uppercase tracking-widest truncate">${match.awayTeam.name}</p>
+        </div>
+      </div>
+      <button class="w-full py-3 sm:py-4 bg-pl-green text-zinc-950 font-black rounded-2xl hover:scale-105 transition-all uppercase text-[10px] sm:text-sm tracking-widest shadow-xl">
+        Watch Live
+      </button>
+    `;
+  }
+
+  function renderStandings() {
+    const container = document.getElementById('full-standings');
+    if (!container) return;
+
+    const activeTournament = getActiveTournament();
+    const sortedTeams = getSortedTeams(activeTournament);
+    
+    container.innerHTML = sortedTeams.map((team, index) => `
+      <tr class="hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors group">
+        <td class="px-6 py-6 text-center font-black text-xl ${index < 4 ? 'text-pl-blue' : 'text-slate-400 dark:text-zinc-500'}">${index + 1}</td>
+        <td class="px-6 py-6">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 flex items-center justify-center overflow-hidden">
+               <img class="w-full h-full object-cover" src="${team.logoUrl || 'https://via.placeholder.com/48'}" alt="Logo"/>
+            </div>
+            <div>
+              <div class="font-black text-slate-900 dark:text-white uppercase tracking-tight text-lg">${team.name}</div>
+              <div class="text-[10px] text-slate-400 dark:text-zinc-500 font-black uppercase tracking-widest">${team.owner}</div>
+            </div>
+          </div>
+        </td>
+        <td class="px-4 py-6 text-center font-bold">${team.played}</td>
+        <td class="px-4 py-6 text-center font-bold">${team.won}</td>
+        <td class="px-4 py-6 text-center font-bold">${team.drawn}</td>
+        <td class="px-4 py-6 text-center font-bold">${team.lost}</td>
+        <td class="px-4 py-6 text-center hidden sm:table-cell font-bold">${team.gs - team.gc >= 0 ? '+' : ''}${team.gs - team.gc}</td>
+        <td class="px-6 py-6 text-center font-black text-2xl text-pl-blue">${team.pts}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderHomeRankings() {
+    const container = document.getElementById('home-rankings');
+    if (!container) return;
+
+    const activeTournament = getActiveTournament();
+    const topTeams = getSortedTeams(activeTournament).slice(0, 5);
+    
+    container.innerHTML = topTeams.map((team, index) => `
+      <tr class="hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors group">
+        <td class="p-4 font-black text-lg ${index < 3 ? 'text-pl-blue' : 'text-slate-400 dark:text-zinc-500'}">${index + 1}</td>
+        <td class="p-4">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-zinc-800 flex items-center justify-center overflow-hidden border border-slate-200 dark:border-zinc-700">
+              <img alt="Team" class="w-full h-full object-cover" src="${team.logoUrl || 'https://via.placeholder.com/32'}"/>
+            </div>
+            <span class="font-black uppercase tracking-tight text-sm">${team.name}</span>
+          </div>
+        </td>
+        <td class="p-4 font-black text-right text-lg text-pl-blue">${team.pts}</td>
+      </tr>
+    `).join('');
+  }
+
+  function updateStats() {
+    const activeTournament = getActiveTournament();
+    const totalGoals = activeTournament.teams.reduce((acc, team) => acc + team.gs, 0);
+    const avgGoals = activeTournament.teams.length ? (totalGoals / (activeTournament.teams.reduce((acc, t) => acc + t.played, 0) || 1)).toFixed(2) : '0.00';
+
+    const totalGoalsEl = document.getElementById('stat-total-goals');
+    const avgGoalsEl = document.getElementById('stat-avg-goals');
+
+    if (totalGoalsEl) totalGoalsEl.textContent = totalGoals;
+    if (avgGoalsEl) avgGoalsEl.textContent = avgGoals;
+  }
+
+  function switchTab(tabId) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelectorAll('main > section').forEach(section => section.classList.add('hidden'));
+    const targetSection = document.getElementById('section-' + tabId);
+    if (targetSection) targetSection.classList.remove('hidden');
+
+    document.querySelectorAll('.nav-link').forEach(link => {
+      link.classList.remove('text-pl-green', 'border-b-4', 'border-pl-green', 'active');
+      link.classList.add('text-white/70');
+    });
+    const activeNav = document.getElementById('nav-' + tabId);
+    if (activeNav) {
+      activeNav.classList.remove('text-white/70');
+      activeNav.classList.add('text-pl-green', 'border-b-4', 'border-pl-green', 'active');
+    }
+
+    if (tabId === 'stats') setTimeout(initCharts, 100);
+    renderAll();
+  }
+
+  let chartsInitialized = false;
+  function initCharts() {
+    if (chartsInitialized) return;
+    const isDark = document.documentElement.classList.contains('dark');
+    const labelColor = isDark ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)';
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+
+    Chart.defaults.color = labelColor;
+    Chart.defaults.borderColor = gridColor;
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.font.weight = 'bold';
+
+    new Chart(document.getElementById('goalsBarChart'), {
+      type: 'bar',
+      data: {
+        labels: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8'],
+        datasets: [{ label: 'Goals', data: [12, 19, 13, 15, 22, 10, 15, 18], backgroundColor: '#0066FF', borderRadius: 8 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+
+    new Chart(document.getElementById('pointsLineChart'), {
+      type: 'line',
+      data: {
+        labels: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8'],
+        datasets: [{ label: 'Points', data: [3, 6, 9, 10, 13, 16, 19, 22], borderColor: '#0066FF', borderWidth: 4, tension: 0.4, fill: true, backgroundColor: 'rgba(0, 102, 255, 0.1)' }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+    chartsInitialized = true;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
+    // Start real-time sync
+    startSync(renderAll);
+  });
+</script>
+</body>
+</html>

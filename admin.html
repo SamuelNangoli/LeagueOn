@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>LeagueOn Admin - Control Panel</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Material Icons -->
+ <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'pl-blue': '#0066FF',
+            'pl-blue-dark': '#0044BB',
+            'pl-green': '#00ff85',
+            'pl-pink': '#ff005a',
+            'pl-dark': '#111111',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .material-symbols-outlined {
+      font-display: swap;
+    }
+    [v-cloak] { display: none !important; }
+    #admin-content { display: none; }
+    #login-overlay { display: flex; }
+    .authenticated #admin-content { display: block; }
+    .authenticated #login-overlay { display: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 transition-colors duration-300">
+
+<!-- Loading Overlay -->
+<div id="loading-overlay" class="fixed inset-0 z-[9999] bg-slate-50 dark:bg-zinc-950 flex items-center justify-center">
+  <div class="text-center">
+    <div class="w-16 h-16 border-4 border-pl-blue/30 border-t-pl-green rounded-full animate-spin mx-auto mb-4"></div>
+    <p class="text-pl-blue font-black uppercase tracking-widest text-sm">Loading Admin Panel...</p>
+  </div>
+</div>
+
+<!-- Login Overlay -->
+<div id="login-overlay" class="fixed inset-0 z-[100] bg-pl-blue dark:bg-zinc-950 flex items-center justify-center p-6">
+  <div class="max-w-md w-full bg-white/10 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/20 dark:border-zinc-800 p-10 rounded-3xl text-center shadow-2xl">
+    <div class="w-20 h-20 bg-pl-green rounded-full flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-pl-green/20">
+      <svg class="w-10 h-10 text-pl-blue" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+      </svg>
+    </div>
+    <h1 class="text-3xl font-black text-white uppercase tracking-tighter mb-2">ADMIN ACCESS</h1>
+    <p class="text-white/50 text-xs font-bold uppercase tracking-widest mb-10">Enter Tournament Key to proceed</p>
+    
+    <form id="login-form" class="space-y-6">
+      <div class="text-left">
+        <label class="block text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-2 ml-4">Tournament Key</label>
+        <input id="password-input" type="password" class="w-full bg-white/10 border border-white/10 rounded-2xl px-6 py-4 text-white font-bold focus:ring-2 focus:ring-pl-green outline-none transition-all" placeholder="••••••••" required/>
+      </div>
+      <button type="submit" class="w-full bg-pl-green text-pl-blue font-black py-4 rounded-2xl transition-all hover:scale-105 uppercase text-xs tracking-widest shadow-xl">
+        Authenticate
+      </button>
+      <div id="error-msg" class="text-pl-pink text-xs font-bold uppercase tracking-widest hidden">Invalid Key</div>
+    </form>
+    
+    <div class="mt-10 pt-10 border-t border-white/5">
+       <a href="index.html" class="text-white/30 hover:text-white text-[10px] font-black uppercase tracking-widest transition-colors">Return to Tournament Site</a>
+    </div>
+  </div>
+</div>
+
+<div id="admin-content">
+<!-- BEGIN: Navigation -->
+<header class="sticky top-0 z-50 bg-pl-blue dark:bg-zinc-900 border-b border-white/10 shadow-xl">
+  <div class="container mx-auto px-6 h-16 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <a href="index.html" class="flex items-center gap-2 text-white hover:text-pl-green transition-colors">
+        <span class="material-symbols-outlined">bolt</span>
+        <span class="text-xs font-black uppercase tracking-widest">Public Site</span>
+      </a>
+      <div class="h-6 w-px bg-white/10 mx-2"></div>
+      <span class="text-white font-black tracking-tighter uppercase">ADMIN<span class="text-pl-green">PANEL</span></span>
+    </div>
+
+    <div class="flex items-center gap-3 sm:gap-6">
+       <button onclick="toggleTheme()" class="theme-toggle-btn w-10 h-10 flex-shrink-0 bg-white/10 rounded-full flex items-center justify-center text-white hover:bg-white/20 transition-all" title="Toggle Theme">
+          <span class="material-symbols-outlined text-[20px]">light_mode</span>
+       </button>
+       <div class="text-right hidden sm:block">
+          <p class="text-[10px] text-white/50 font-black uppercase tracking-widest">Logged in as</p>
+          <p class="text-xs text-white font-bold">Tournament Director</p>
+       </div>
+       <button onclick="logout()" class="w-10 h-10 flex-shrink-0 bg-pl-green rounded-full flex items-center justify-center text-pl-blue font-black hover:bg-pl-pink hover:text-white transition-all shadow-lg" title="Logout">
+          <span class="material-symbols-outlined text-[20px]">logout</span>
+       </button>
+    </div>
+  </div>
+</header>
+<!-- END: Navigation -->
+
+<main class="flex-grow container mx-auto px-6 py-10">
+  <div class="flex flex-col lg:flex-row gap-10">
+    
+    <!-- Left Sidebar: Controls -->
+    <aside class="lg:w-1/3 space-y-8">
+      <!-- Tournament Selection -->
+      <section class="bg-white dark:bg-zinc-900 rounded-3xl p-8 shadow-sm border border-slate-200 dark:border-zinc-800">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-10 h-10 bg-pl-blue/5 dark:bg-pl-blue/10 rounded-xl flex items-center justify-center text-pl-blue">
+            <span class="material-symbols-outlined">emoji_events</span>
+          </div>
+          <h2 class="text-xl font-black uppercase tracking-tight text-pl-blue">Tournaments</h2>
+        </div>
+        
+        <div class="space-y-3 mb-6" id="tournament-list">
+           <!-- Dynamic Tournament List -->
+        </div>
+
+        <button onclick="promptCreateTournament()" class="w-full border-2 border-dashed border-slate-200 dark:border-zinc-700 text-slate-400 font-black py-3 rounded-2xl hover:border-pl-blue hover:text-pl-blue transition-all uppercase text-[10px] tracking-widest flex items-center justify-center gap-2">
+           <span class="material-symbols-outlined text-sm">add</span>
+           New Tournament
+        </button>
+      </section>
+
+      <!-- Add Team Card -->
+      <section class="bg-white dark:bg-zinc-900 rounded-3xl p-8 shadow-sm border border-slate-200 dark:border-zinc-800">
+        <div class="flex items-center gap-3 mb-8">
+          <div class="w-10 h-10 bg-pl-blue/5 dark:bg-pl-blue/10 rounded-xl flex items-center justify-center text-pl-blue">
+            <span class="material-symbols-outlined">person_add</span>
+          </div>
+          <h2 class="text-xl font-black uppercase tracking-tight text-pl-blue">Register Team</h2>
+        </div>
+        
+        <form id="add-team-form" class="space-y-6">
+          <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="flex flex-col items-center">
+              <div id="manager-pic-preview" onclick="document.getElementById('manager-pic-upload').click()" class="w-20 h-20 rounded-full bg-slate-100 dark:bg-zinc-800 border-2 border-dashed border-slate-200 dark:border-zinc-700 flex items-center justify-center overflow-hidden mb-2 group cursor-pointer hover:border-pl-blue transition-all relative">
+                <span class="material-symbols-outlined text-slate-300 dark:text-zinc-600 text-2xl group-hover:text-pl-blue">person</span>
+                <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <p class="text-[7px] text-white font-black uppercase tracking-widest">Manager</p>
+                </div>
+              </div>
+              <input type="file" id="manager-pic-upload" accept="image/*" class="hidden" onchange="handleImageUpload(this, 'manager')"/>
+              <p class="text-[8px] font-black text-slate-400 dark:text-zinc-500 uppercase tracking-widest">Manager Pic</p>
+            </div>
+            
+            <div class="flex flex-col items-center">
+              <div id="team-logo-preview" onclick="document.getElementById('team-logo-upload').click()" class="w-20 h-20 rounded-2xl bg-slate-100 dark:bg-zinc-800 border-2 border-dashed border-slate-200 dark:border-zinc-700 flex items-center justify-center overflow-hidden mb-2 group cursor-pointer hover:border-pl-blue transition-all relative">
+                <span class="material-symbols-outlined text-slate-300 dark:text-zinc-600 text-2xl group-hover:text-pl-blue">shield</span>
+                <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <p class="text-[7px] text-white font-black uppercase tracking-widest">Team Logo</p>
+                </div>
+              </div>
+              <input type="file" id="team-logo-upload" accept="image/*" class="hidden" onchange="handleImageUpload(this, 'team')"/>
+              <p class="text-[8px] font-black text-slate-400 dark:text-zinc-500 uppercase tracking-widest">Team Logo</p>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-slate-400 dark:text-zinc-500 uppercase tracking-[0.2em] mb-2">Team Name</label>
+            <input id="team-name" class="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-4 text-sm font-bold focus:ring-2 focus:ring-pl-blue focus:border-transparent outline-none transition-all dark:text-white" placeholder="e.g. Manchester United" type="text" required/>
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-slate-400 dark:text-zinc-500 uppercase tracking-[0.2em] mb-2">Owner / Manager</label>
+            <input id="owner-name" class="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-4 text-sm font-bold focus:ring-2 focus:ring-pl-blue focus:border-transparent outline-none transition-all dark:text-white" placeholder="e.g. Erik ten Hag" type="text" required/>
+          </div>
+          <button class="w-full bg-pl-blue text-white font-black py-4 rounded-2xl transition-all hover:bg-pl-pink hover:shadow-lg hover:shadow-pl-pink/20 uppercase text-xs tracking-widest" type="submit">
+            Add to Tournament
+          </button>
+        </form>
+      </section>
+
+      <!-- Tournament Stats -->
+      <section class="bg-pl-blue dark:bg-pl-blue-dark rounded-3xl p-8 text-white shadow-xl relative overflow-hidden">
+        <div class="relative z-10">
+          <h2 class="text-xs font-black uppercase tracking-[0.3em] text-pl-green mb-8">Tournament Overview</h2>
+          <div class="grid grid-cols-2 gap-6">
+            <div>
+              <p class="text-3xl font-black italic" id="admin-team-count">0</p>
+              <p class="text-[10px] text-white/50 font-black uppercase tracking-widest">Active Teams</p>
+            </div>
+            <div>
+              <p class="text-3xl font-black italic">0</p>
+              <p class="text-[10px] text-white/50 font-black uppercase tracking-widest">Fixtures Set</p>
+            </div>
+          </div>
+          <div class="mt-10 pt-10 border-t border-white/10">
+             <button class="flex items-center gap-2 text-pl-green font-black uppercase text-[10px] tracking-widest hover:text-white transition-colors">
+                <span class="material-symbols-outlined text-sm">settings</span>
+                Tournament Settings
+             </button>
+          </div>
+        </div>
+        <!-- Decorative Triangle -->
+        <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-white/5 rotate-45"></div>
+      </section>
+    </aside>
+
+    <!-- Main Content: Team List & Fixtures -->
+    <div class="lg:w-2/3 space-y-10">
+      
+      <!-- Team Management -->
+      <section class="bg-white dark:bg-zinc-900 rounded-3xl shadow-sm border border-slate-200 dark:border-zinc-800 overflow-hidden">
+        <div class="p-8 border-b border-slate-100 dark:border-zinc-800 flex justify-between items-center bg-slate-50/50 dark:bg-zinc-800/20">
+          <div class="flex items-center gap-3">
+             <div class="w-10 h-10 bg-pl-blue rounded-xl flex items-center justify-center text-white">
+                <span class="material-symbols-outlined">groups</span>
+             </div>
+             <h2 class="text-xl font-black uppercase tracking-tight text-pl-blue">Managed Teams</h2>
+          </div>
+          <span class="bg-pl-green/10 text-pl-green px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest">Live Sync Enabled</span>
+        </div>
+        
+        <div class="overflow-x-auto">
+          <table class="w-full text-left">
+            <thead>
+              <tr class="text-[10px] font-black text-slate-400 dark:text-zinc-500 uppercase tracking-widest border-b border-slate-100 dark:border-zinc-800">
+                <th class="px-8 py-5">Team Detail</th>
+                <th class="px-8 py-5">Performance</th>
+                <th class="px-8 py-5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-teams-list" class="divide-y divide-slate-50 dark:divide-zinc-800">
+              <!-- Dynamic Admin Teams List -->
+            </tbody>
+          </table>
+        </div>
+        
+        <div id="no-teams-message" class="hidden p-20 text-center">
+           <span class="material-symbols-outlined text-6xl text-slate-200 dark:text-zinc-800 mb-4">inventory_2</span>
+           <p class="text-slate-400 dark:text-zinc-500 font-bold">No teams registered yet.</p>
+        </div>
+      </section>
+
+      <!-- Fixtures List -->
+      <section class="bg-white dark:bg-zinc-900 rounded-3xl p-8 shadow-sm border border-slate-200 dark:border-zinc-800">
+        <div class="flex items-center justify-between mb-8">
+           <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-pl-blue/5 dark:bg-pl-blue/10 rounded-xl flex items-center justify-center text-pl-blue">
+                <span class="material-symbols-outlined">event_note</span>
+              </div>
+              <h2 class="text-xl font-black uppercase tracking-tight text-pl-blue">Fixtures</h2>
+           </div>
+           <button onclick="regenerateFixtures()" class="text-[10px] font-black uppercase tracking-widest text-pl-blue hover:text-pl-pink transition-colors">Regenerate</button>
+        </div>
+        
+        <div id="fixtures-container" class="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+           <!-- Dynamic Fixtures List -->
+        </div>
+      </section>
+
+      <!-- Fixture Generation -->
+      <section class="bg-white dark:bg-zinc-900 rounded-3xl p-8 shadow-sm border border-slate-200 dark:border-zinc-800">
+        <div class="flex items-center justify-between mb-8">
+           <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-pl-blue/5 dark:bg-pl-blue/10 rounded-xl flex items-center justify-center text-pl-blue">
+                <span class="material-symbols-outlined">live_tv</span>
+              </div>
+              <h2 class="text-xl font-black uppercase tracking-tight text-pl-blue">Live Match Control</h2>
+           </div>
+           <div id="live-match-status">
+              <!-- Dynamic Status -->
+           </div>
+        </div>
+        
+        <div id="live-control-container">
+           <!-- Dynamic Live Control UI -->
+        </div>
+      </section>
+
+      <!-- Fixture Generation -->
+      <section class="bg-white rounded-3xl p-8 shadow-sm border border-slate-200">
+
+    </div>
+  </div>
+</main>
+
+<footer class="bg-white dark:bg-zinc-900 border-t border-slate-200 dark:border-zinc-800 py-10 mt-20">
+  <div class="container mx-auto px-6 text-center">
+    <p class="text-slate-400 dark:text-zinc-500 text-[10px] font-black uppercase tracking-widest">LeagueOn Admin Console v2.0</p>
+  </div>
+</footer>
+</div>
+
+<script src="app.js"></script>
+<script>
+  // Inline Login Handling
+  function checkAuth() {
+    if (localStorage.getItem('leagueon_admin_session') === 'active') {
+
+      document.body.classList.add('authenticated');
+      renderAdminTeams();
+    }
+  }
+
+  document.getElementById('login-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const password = document.getElementById('password-input').value;
+    const errorMsg = document.getElementById('error-msg');
+    
+    if (password === 'admin') {
+      localStorage.setItem('leagueon_admin_session', 'active');
+      checkAuth();
+    } else {
+      errorMsg.classList.remove('hidden');
+      setTimeout(() => errorMsg.classList.add('hidden'), 3000);
+    }
+  });
+
+  function logout() {
+    localStorage.removeItem('leagueon_admin_session');
+    document.body.classList.remove('authenticated');
+    window.location.reload();
+  }
+
+  function renderLiveControl() {
+    const container = document.getElementById('live-control-container');
+    const statusEl = document.getElementById('live-match-status');
+    const activeTournament = getActiveTournament();
+    
+    if (!container) return;
+
+    if (!activeTournament.liveMatch) {
+      statusEl.innerHTML = `<span class="bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest whitespace-nowrap">No Active Match</span>`;
+      container.innerHTML = `
+        <div class="bg-slate-50 dark:bg-zinc-800/30 rounded-2xl p-6 sm:p-8 border-2 border-dashed border-slate-200 dark:border-zinc-800">
+           <p class="text-slate-400 dark:text-zinc-500 font-black mb-6 text-center text-[10px] uppercase tracking-widest">Initialize Live Match</p>
+           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+             <div>
+               <label class="block text-[8px] font-black text-slate-400 dark:text-zinc-500 uppercase tracking-widest mb-2">Home Team</label>
+               <select id="home-team-select" class="w-full bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-xs font-bold focus:ring-2 focus:ring-pl-blue outline-none dark:text-white">
+                 ${activeTournament.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}
+               </select>
+             </div>
+             <div>
+               <label class="block text-[8px] font-black text-slate-400 dark:text-zinc-500 uppercase tracking-widest mb-2">Away Team</label>
+               <select id="away-team-select" class="w-full bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-xs font-bold focus:ring-2 focus:ring-pl-blue outline-none dark:text-white">
+                 ${activeTournament.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}
+               </select>
+             </div>
+           </div>
+           <button onclick="startNewMatch()" class="w-full bg-pl-blue text-white px-8 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-pl-green hover:text-pl-blue transition-all shadow-lg">
+              Start Match Session
+           </button>
+        </div>
+      `;
+      return;
+    }
+
+    const match = activeTournament.liveMatch;
+    statusEl.innerHTML = `<span class="bg-pl-pink/10 text-pl-pink px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest animate-pulse">Match In Progress</span>`;
+    
+    container.innerHTML = `
+      <div class="bg-pl-blue dark:bg-pl-blue-dark rounded-2xl p-8 text-white">
+        <div class="flex items-center justify-between mb-8">
+           <div class="text-center w-1/3">
+              <p class="text-[10px] font-black uppercase tracking-widest text-white/50 mb-2">Home</p>
+              <p class="text-xl font-black">${match.homeTeam.name}</p>
+           </div>
+           <div class="text-center w-1/3">
+              <p class="text-6xl font-black italic text-pl-green">${match.homeScore} : ${match.awayScore}</p>
+           </div>
+           <div class="text-center w-1/3">
+              <p class="text-[10px] font-black uppercase tracking-widest text-white/50 mb-2">Away</p>
+              <p class="text-xl font-black">${match.awayTeam.name}</p>
+           </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+           <div class="flex gap-2">
+              <button onclick="updateScore('home', 1)" class="flex-1 bg-white/10 hover:bg-white/20 py-4 rounded-xl font-black uppercase text-[10px] tracking-widest transition-all">Goal Home</button>
+              <button onclick="updateScore('home', -1)" class="bg-white/5 hover:bg-pl-pink/20 px-4 rounded-xl font-black text-xs transition-all">-</button>
+           </div>
+           <div class="flex gap-2">
+              <button onclick="updateScore('away', 1)" class="flex-1 bg-white/10 hover:bg-white/20 py-4 rounded-xl font-black uppercase text-[10px] tracking-widest transition-all">Goal Away</button>
+              <button onclick="updateScore('away', -1)" class="bg-white/5 hover:bg-pl-pink/20 px-4 rounded-xl font-black text-xs transition-all">-</button>
+           </div>
+        </div>
+        <div class="mt-8 pt-8 border-t border-white/10 flex justify-between gap-4">
+           <button onclick="endMatch()" class="flex-1 bg-pl-pink text-white py-4 rounded-xl font-black uppercase text-[10px] tracking-widest hover:shadow-lg transition-all">End & Save Match</button>
+           <button onclick="cancelMatch()" class="bg-white/5 hover:bg-white/10 px-6 py-4 rounded-xl font-black uppercase text-[10px] tracking-widest transition-all">Discard</button>
+        </div>
+      </div>
+    `;
+  }
+
+  async function startNewMatch() {
+    const activeTournament = getActiveTournament();
+    if (activeTournament.teams.length < 2) {
+      alert('Register at least 2 teams first!');
+      return;
+    }
+    
+    const homeId = document.getElementById('home-team-select').value;
+    const awayId = document.getElementById('away-team-select').value;
+    
+    if (homeId === awayId) {
+      alert('Select two different teams!');
+      return;
+    }
+
+    if (homeId && awayId) {
+      activeTournament.liveMatch = {
+        homeTeam: activeTournament.teams.find(t => t.id == homeId),
+        awayTeam: activeTournament.teams.find(t => t.id == awayId),
+        homeScore: 0,
+        awayScore: 0
+      };
+
+      // News Event: Match Started
+      addNewsEvent(activeTournament, 'MATCH KICK-OFF!', `${activeTournament.liveMatch.homeTeam.name} vs ${activeTournament.liveMatch.awayTeam.name} is now LIVE.`, 'update');
+
+      await saveState();
+      renderLiveControl();
+    }
+  }
+
+  async function updateScore(side, delta) {
+    const activeTournament = getActiveTournament();
+    if (side === 'home') activeTournament.liveMatch.homeScore = Math.max(0, activeTournament.liveMatch.homeScore + delta);
+    else activeTournament.liveMatch.awayScore = Math.max(0, activeTournament.liveMatch.awayScore + delta);
+    await saveState();
+    renderLiveControl();
+  }
+
+  async function endMatch() {
+    if (!confirm('End match and update standings?')) return;
+    
+    const activeTournament = getActiveTournament();
+    const match = activeTournament.liveMatch;
+    
+    // Update Home Team
+    const home = activeTournament.teams.find(t => t.id === match.homeTeam.id);
+    const away = activeTournament.teams.find(t => t.id === match.awayTeam.id);
+    
+    home.played++;
+    away.played++;
+    home.gs += match.homeScore;
+    home.gc += match.awayScore;
+    away.gs += match.awayScore;
+    away.gc += match.homeScore;
+    
+    if (match.homeScore > match.awayScore) {
+      home.won++;
+      home.pts += 3;
+      away.lost++;
+    } else if (match.homeScore < match.awayScore) {
+      away.won++;
+      away.pts += 3;
+      home.lost++;
+    } else {
+      home.drawn++;
+      away.drawn++;
+      home.pts += 1;
+      away.pts += 1;
+    }
+    
+    // News Event: Match Result
+    const resultTitle = match.homeScore > match.awayScore ? `${home.name} WINS!` : (match.homeScore < match.awayScore ? `${away.name} WINS!` : 'THRILLING DRAW!');
+    addNewsEvent(activeTournament, resultTitle, `Final score: ${home.name} ${match.homeScore} - ${match.awayScore} ${away.name}.`, 'result');
+
+    activeTournament.liveMatch = null;
+    await saveState();
+    renderAdminTeams();
+    renderLiveControl();
+  }
+
+  async function cancelMatch() {
+    if (confirm('Discard this match? No data will be saved.')) {
+      getActiveTournament().liveMatch = null;
+      await saveState();
+      renderLiveControl();
+    }
+  }
+
+  function renderAdminTeams() {
+    const container = document.getElementById('admin-teams-list');
+    const noTeamsMsg = document.getElementById('no-teams-message');
+    const teamCountEl = document.getElementById('admin-team-count');
+    
+    if (!container) return;
+    
+    const activeTournament = getActiveTournament();
+    renderTournaments(); // Also render the tournament list
+    renderLiveControl(); // Render live match control
+    renderFixtures();
+
+    if (activeTournament.teams.length === 0) {
+      container.innerHTML = '';
+      noTeamsMsg.classList.remove('hidden');
+      teamCountEl.textContent = '0';
+      return;
+    }
+    
+    noTeamsMsg.classList.add('hidden');
+    teamCountEl.textContent = activeTournament.teams.length;
+    
+    container.innerHTML = activeTournament.teams.map(team => `
+      <tr class="hover:bg-slate-50/80 dark:hover:bg-zinc-800/50 transition-colors group">
+        <td class="px-4 sm:px-8 py-6">
+          <div class="flex items-center gap-4">
+            <div class="relative">
+              <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-zinc-800 flex items-center justify-center overflow-hidden border border-slate-200 dark:border-zinc-700">
+                 <img class="w-full h-full object-cover" src="${team.logoUrl || 'https://via.placeholder.com/48'}" alt="Logo"/>
+              </div>
+              <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 border-white dark:border-zinc-900 overflow-hidden bg-white shadow-sm">
+                <img class="w-full h-full object-cover" src="${team.managerPic}" alt="Manager"/>
+              </div>
+            </div>
+            <div>
+              <p class="font-black text-pl-blue uppercase tracking-tight text-xs sm:text-sm">${team.name}</p>
+              <p class="text-[8px] sm:text-[10px] text-slate-400 dark:text-zinc-500 font-black uppercase tracking-widest line-clamp-1">${team.owner}</p>
+            </div>
+          </div>
+        </td>
+        <td class="px-4 sm:px-8 py-6">
+          <div class="flex gap-2 sm:gap-4">
+             <div class="text-center">
+                <p class="text-[10px] sm:text-xs font-black text-pl-blue dark:text-pl-blue-dark">${team.played}</p>
+                <p class="text-[7px] sm:text-[8px] text-slate-400 dark:text-zinc-500 font-black uppercase">P</p>
+             </div>
+             <div class="text-center">
+                <p class="text-[10px] sm:text-xs font-black text-pl-green">${team.won}</p>
+                <p class="text-[7px] sm:text-[8px] text-slate-400 dark:text-zinc-500 font-black uppercase">W</p>
+             </div>
+             <div class="text-center">
+                <p class="text-[10px] sm:text-xs font-black text-pl-pink">${team.pts}</p>
+                <p class="text-[7px] sm:text-[8px] text-slate-400 dark:text-zinc-500 font-black uppercase">PTS</p>
+             </div>
+          </div>
+        </td>
+        <td class="px-4 sm:px-8 py-6 text-right">
+          <div class="flex justify-end gap-1 sm:gap-2">
+            <button onclick="editTeam(${team.id})" class="p-1 sm:p-2 text-slate-400 dark:text-zinc-500 hover:text-pl-blue hover:bg-pl-blue/5 rounded-lg transition-all">
+              <span class="material-symbols-outlined text-base sm:text-lg">edit</span>
+            </button>
+            <button onclick="deleteTeam(${team.id})" class="p-1 sm:p-2 text-slate-400 dark:text-zinc-500 hover:text-pl-pink hover:bg-pl-pink/5 rounded-lg transition-all">
+              <span class="material-symbols-outlined text-base sm:text-lg">delete</span>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function renderFixtures() {
+    const container = document.getElementById('fixtures-container');
+    if (!container) return;
+
+    const activeTournament = getActiveTournament();
+    if (!activeTournament.fixtures || activeTournament.fixtures.length === 0) {
+      container.innerHTML = `<p class="text-center py-10 text-slate-400 text-xs font-bold uppercase tracking-widest">No fixtures generated yet.</p>`;
+      return;
+    }
+
+    container.innerHTML = activeTournament.fixtures.map(f => {
+      const homeTeam = activeTournament.teams.find(t => t.id === f.homeTeamId);
+      const awayTeam = activeTournament.teams.find(t => t.id === f.awayTeamId);
+      if (!homeTeam || !awayTeam) return '';
+
+      return `
+        <div class="bg-slate-50 dark:bg-zinc-800/50 p-4 rounded-2xl flex items-center justify-between group hover:shadow-md transition-all border border-transparent hover:border-pl-blue/20">
+          <div class="flex items-center gap-3 w-2/5">
+             <div class="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0 bg-white shadow-sm border border-slate-100 dark:border-zinc-700">
+                <img src="${homeTeam.logoUrl}" class="w-full h-full object-cover">
+             </div>
+             <p class="text-[10px] font-black uppercase tracking-tight truncate">${homeTeam.name}</p>
+          </div>
+          <div class="flex flex-col items-center justify-center w-1/5">
+             <div class="flex items-center gap-1 mb-1">
+                <span class="text-[7px] font-black px-1.5 py-0.5 rounded bg-pl-blue/10 text-pl-blue uppercase tracking-widest">LEG ${f.leg}</span>
+             </div>
+             <p class="text-[10px] font-black italic text-pl-blue">VS</p>
+             <p class="text-[8px] font-black text-slate-400 uppercase">${f.status === 'completed' ? f.homeScore + ' - ' + f.awayScore : 'PENDING'}</p>
+          </div>
+          <div class="flex items-center justify-end gap-3 w-2/5">
+             <p class="text-[10px] font-black uppercase tracking-tight truncate text-right">${awayTeam.name}</p>
+             <div class="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0 bg-white shadow-sm border border-slate-100 dark:border-zinc-700">
+                <img src="${awayTeam.logoUrl}" class="w-full h-full object-cover">
+             </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function regenerateFixtures() {
+    const activeTournament = getActiveTournament();
+    if (activeTournament.teams.length < 2) {
+      alert('Add at least 2 teams to generate fixtures.');
+      return;
+    }
+    if (confirm('Regenerate all fixtures? This will clear current match schedules.')) {
+      generateFixtures(activeTournament);
+      await saveState();
+      renderFixtures();
+    }
+  }
+
+  function renderTournaments() {
+    const container = document.getElementById('tournament-list');
+    if (!container) return;
+    
+    container.innerHTML = state.tournaments.map(t => `
+      <div class="flex items-center justify-between p-4 ${t.active ? 'bg-pl-blue text-white' : 'bg-slate-50 text-slate-600'} rounded-2xl cursor-pointer hover:shadow-md transition-all group" onclick="handleSelectTournament('${t.id}')">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-sm ${t.active ? 'text-pl-green' : 'text-slate-300'}">radio_button_${t.active ? 'checked' : 'unchecked'}</span>
+          <span class="text-xs font-black uppercase tracking-widest">${t.name}</span>
+        </div>
+        ${state.tournaments.length > 1 ? `
+          <button onclick="event.stopPropagation(); handleDeleteTournament('${t.id}')" class="opacity-0 group-hover:opacity-100 p-1 hover:text-pl-pink transition-all">
+            <span class="material-symbols-outlined text-sm">delete</span>
+          </button>
+        ` : ''}
+      </div>
+    `).join('');
+  }
+
+  async function handleSelectTournament(id) {
+    await selectTournament(id); // Calling app.js function
+    renderAdminTeams();
+  }
+
+  async function promptCreateTournament() {
+    const name = prompt('Enter Tournament Name:');
+    if (name) {
+      const newT = await createTournament(name); // Calling app.js function
+      renderAdminTeams();
+    }
+  }
+
+  async function handleDeleteTournament(id) {
+    if (confirm('Delete this tournament and all its data?')) {
+      await deleteTournament(id); // Calling app.js function
+      renderAdminTeams();
+    }
+  }
+
+  let currentUploadedImageData = null;
+  let currentUploadedLogoData = null;
+
+  async function handleImageUpload(input, type) {
+    const file = input.files[0];
+    if (!file) return;
+
+    console.log(`Starting ${type} upload for:`, file.name);
+
+    const previewId = type === 'manager' ? 'manager-pic-preview' : 'team-logo-preview';
+    const preview = document.getElementById(previewId);
+    preview.innerHTML = `<div class="animate-spin rounded-full h-8 w-8 border-2 border-pl-blue border-t-transparent"></div>`;
+
+    try {
+      // 1. Convert to Base64
+      console.log('Converting to base64...');
+      const rawBase64 = await fileToBase64(file);
+      
+      // 2. Resizing for preview
+      console.log('Compressing image...');
+      const compressedBase64 = await compressImage(rawBase64, type === 'manager' ? 200 : 150);
+      
+      // 3. Upload to Firebase Storage
+      console.log('Uploading to Firebase Storage...');
+      const fileName = `${type}_${Date.now()}.jpg`;
+      const cloudUrl = await uploadToFirebase(compressedBase64, `tournament_assets/${fileName}`);
+      
+      console.log('Upload successful! URL:', cloudUrl);
+
+      if (type === 'manager') {
+        currentUploadedImageData = cloudUrl;
+        updatePicPreview(cloudUrl);
+      } else {
+        currentUploadedLogoData = cloudUrl;
+        updateLogoPreview(cloudUrl);
+      }
+    } catch (error) {
+      console.error('Upload failed:', error);
+      alert(`Upload failed: ${error.message || 'The photo might be too large or invalid.'}`);
+      // Clear the loading state
+      if (type === 'manager') {
+        updatePicPreview(currentUploadedImageData); // Revert to previous or empty
+      } else {
+        updateLogoPreview(currentUploadedLogoData); // Revert to previous or empty
+      }
+    }
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = (e) => reject(new Error('File reading failed'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function compressImage(base64Str, maxWidth) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Image loading failed'));
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxWidth) {
+            height = (maxWidth / width) * height;
+            width = maxWidth;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Canvas context not available'));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.7)); // 70% quality JPEG
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.src = base64Str;
+    });
+  }
+
+  function updatePicPreview(url) {
+    const preview = document.getElementById('manager-pic-preview');
+    if (url) {
+      preview.innerHTML = `<img src="${url}" class="w-full h-full object-cover">`;
+    } else {
+      preview.innerHTML = `<span class="material-symbols-outlined text-slate-300 dark:text-zinc-600 text-2xl">person</span>`;
+    }
+  }
+
+  function updateLogoPreview(url) {
+    const preview = document.getElementById('team-logo-preview');
+    if (url) {
+      preview.innerHTML = `<img src="${url}" class="w-full h-full object-cover">`;
+    } else {
+      preview.innerHTML = `<span class="material-symbols-outlined text-slate-300 dark:text-zinc-600 text-2xl">shield</span>`;
+    }
+  }
+
+  async function addTeam(event) {
+    event.preventDefault();
+    const nameInput = document.getElementById('team-name');
+    const ownerInput = document.getElementById('owner-name');
+    
+    if (!nameInput.value || !ownerInput.value) return;
+
+    const activeTournament = getActiveTournament();
+    
+    const finalManagerPic = currentUploadedImageData || `https://api.dicebear.com/7.x/avataaars/svg?seed=${ownerInput.value}`;
+    const finalTeamLogo = currentUploadedLogoData || `https://api.dicebear.com/7.x/identicon/svg?seed=${nameInput.value}`;
+
+    const newTeam = {
+      id: Date.now(),
+      name: nameInput.value,
+      owner: ownerInput.value,
+      managerPic: finalManagerPic,
+      logoUrl: finalTeamLogo,
+      played: 0, won: 0, drawn: 0, lost: 0, gs: 0, gc: 0, pts: 0
+    };
+
+    activeTournament.teams.push(newTeam);
+    
+    // News Event: New Team Registered
+    addNewsEvent(activeTournament, `${newTeam.name} JOINS!`, `${newTeam.owner} has officially registered ${newTeam.name} for the tournament.`, 'update', newTeam.logoUrl);
+    
+    // Fair Fixture Generation (Round Robin)
+    generateFixtures(activeTournament);
+
+    // Reset form
+    nameInput.value = '';
+    ownerInput.value = '';
+    currentUploadedImageData = null;
+    currentUploadedLogoData = null;
+    updatePicPreview('');
+    updateLogoPreview('');
+    
+    await saveState();
+    renderAdminTeams();
+  }
+
+  function generateFixtures(tournament) {
+    const teams = tournament.teams;
+    if (teams.length < 2) return;
+
+    // Clear existing fixtures
+    tournament.fixtures = [];
+    
+    // Fair Double Round Robin Algorithm (Home & Away)
+    const teamIds = teams.map(t => t.id);
+    if (teamIds.length % 2 !== 0) teamIds.push(null); // Bye team
+
+    const numTeams = teamIds.length;
+    const rounds = numTeams - 1;
+    const half = numTeams / 2;
+
+    // First Leg (Home)
+    for (let round = 0; round < rounds; round++) {
+      for (let i = 0; i < half; i++) {
+        const team1 = teamIds[i];
+        const team2 = teamIds[numTeams - 1 - i];
+
+        if (team1 !== null && team2 !== null) {
+          // Alternating home/away for fairness
+          const home = round % 2 === 0 ? team1 : team2;
+          const away = round % 2 === 0 ? team2 : team1;
+
+          tournament.fixtures.push({
+            id: Date.now() + Math.random(),
+            homeTeamId: home,
+            awayTeamId: away,
+            homeScore: null,
+            awayScore: null,
+            status: 'pending',
+            leg: 1
+          });
+        }
+      }
+      // Rotate teams (keeping first team fixed)
+      teamIds.splice(1, 0, teamIds.pop());
+    }
+
+    // Second Leg (Away) - Swap Home/Away from Leg 1
+    const firstLegCount = tournament.fixtures.length;
+    for (let i = 0; i < firstLegCount; i++) {
+      const match = tournament.fixtures[i];
+      tournament.fixtures.push({
+        id: Date.now() + Math.random(),
+        homeTeamId: match.awayTeamId, // Swap
+        awayTeamId: match.homeTeamId, // Swap
+        homeScore: null,
+        awayScore: null,
+        status: 'pending',
+        leg: 2
+      });
+    }
+  }
+
+  async function deleteTeam(id) {
+    if (confirm('Permanently remove this team from the tournament? This action cannot be undone.')) {
+      const activeTournament = getActiveTournament();
+      activeTournament.teams = activeTournament.teams.filter(t => t.id !== id);
+      await saveState();
+      renderAdminTeams();
+    }
+  }
+
+  async function editTeam(id) {
+    const activeTournament = getActiveTournament();
+    const team = activeTournament.teams.find(t => t.id === id);
+    if (!team) return;
+    
+    const newName = prompt('Enter new team name:', team.name);
+    const newOwner = prompt('Enter new manager name:', team.owner);
+    
+    if (newName && newOwner) {
+      team.name = newName;
+      team.owner = newOwner;
+      await saveState();
+      renderAdminTeams();
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem('leagueon_admin_session');
+    window.location.reload();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
+    checkAuth();
+    // Start real-time sync for admin panel and hide loading overlay
+    startSync(() => {
+      renderAdminTeams();
+      // Hide loading overlay after initial render
+      const loadingOverlay = document.getElementById('loading-overlay');
+      if (loadingOverlay) {
+        setTimeout(() => {
+          loadingOverlay.style.opacity = '0';
+          loadingOverlay.style.pointerEvents = 'none';
+          loadingOverlay.style.transition = 'opacity 0.5s ease';
+          setTimeout(() => loadingOverlay.remove(), 500);
+        }, 300);
+      }
+    });
+    document.getElementById('add-team-form').addEventListener('submit', addTeam);
+  });
+</script>
+</body>
+</html>
